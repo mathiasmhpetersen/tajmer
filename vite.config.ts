@@ -8,6 +8,18 @@ import path from "node:path";
 export default defineConfig({
   root: path.resolve(__dirname, "client"),
   plugins: [react()],
+  // Per-client branding + roster: inject the raw env bag at build time; the
+  // client resolves it with the same pure resolveConfig() the server uses.
+  define: {
+    __APP_ENV__: JSON.stringify({
+      BRAND_NAME: process.env.BRAND_NAME ?? "",
+      BRAND_TAGLINE: process.env.BRAND_TAGLINE ?? "",
+      BRAND_ACCENT: process.env.BRAND_ACCENT ?? "",
+      BRAND_ACCENT_LIGHT: process.env.BRAND_ACCENT_LIGHT ?? "",
+      BRAND_LOGO_URL: process.env.BRAND_LOGO_URL ?? "",
+      ARTISTS_JSON: process.env.ARTISTS_JSON ?? "",
+    }),
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "client/src"),

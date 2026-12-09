@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BRAND } from "@/lib/brand";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Check, ChevronDown, ExternalLink, Mic2, Layers, X } from "lucide-react";
@@ -180,7 +181,7 @@ export function ClientPreview() {
               </Link>
             )}
           </div>
-          <div className="text-[15px] font-semibold tracking-tight">Tajmer · Preview</div>
+          <div className="text-[15px] font-semibold tracking-tight">{BRAND.name} · Preview</div>
           <div className="flex flex-1 justify-end">
             <button
               type="button"

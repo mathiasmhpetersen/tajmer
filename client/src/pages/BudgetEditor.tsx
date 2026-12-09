@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ARTISTS } from "@shared/artists";
+import { ARTISTS } from "@/lib/brand";
 import type { PlanRowInput, TiltagRowInput } from "@shared/budget";
 import { fetchBudgetPlan, saveBudgetPlan } from "@/lib/api";
 import { useIsClient } from "@/lib/session";

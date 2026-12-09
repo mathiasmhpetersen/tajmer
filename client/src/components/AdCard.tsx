@@ -1,4 +1,5 @@
 import { ExternalLink, Play, Copy, AlertTriangle } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 import type { AdItem } from "@shared/types";
 import { formatCompact, formatMoney } from "@/lib/format";
 import { useIsClient } from "@/lib/session";
@@ -40,7 +41,7 @@ function FeedFallback({ ad }: { ad: AdItem }) {
       <div className="flex items-center gap-2 px-3 pb-2 pt-3">
         <div className="size-9 rounded-full bg-[#dfe1e6]" />
         <div className="leading-tight">
-          <div className="text-[13px] font-semibold">Tajmer Booking</div>
+          <div className="text-[13px] font-semibold">{BRAND.name}</div>
           <div className="text-[11px] text-[#65676b]">Sponsoreret</div>
         </div>
       </div>

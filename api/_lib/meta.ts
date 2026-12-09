@@ -1,10 +1,10 @@
 import {
-  ARTISTS,
-  ARTISTS_BY_SLUG,
   artistForCampaign,
+  artistsBySlug,
   campaignMatchesArtist,
   type Artist,
 } from "../../shared/artists.js";
+import { configuredArtists } from "./app-config.js";
 import type {
   AdItem,
   ArtistResponse,
@@ -603,7 +603,7 @@ export async function buildArtistResponse(
   range: Range,
   role: Role = "admin",
 ): Promise<ArtistResponse> {
-  const artist = ARTISTS_BY_SLUG[slug];
+  const artist = artistsBySlug(configuredArtists())[slug];
   if (!artist) throw new MetaError(`Ukendt kunstner: ${slug}`);
 
   const allCampaigns = await fetchActiveCampaigns();
@@ -684,7 +684,7 @@ export async function buildOverview(
 ): Promise<OverviewResponse> {
   const allCampaigns = await fetchActiveCampaigns();
   const matched = allCampaigns
-    .map((c) => ({ campaign: c, artist: artistForCampaign(c.name) }))
+    .map((c) => ({ campaign: c, artist: artistForCampaign(c.name, configuredArtists()) }))
     .filter((x): x is { campaign: RawCampaign; artist: Artist } => Boolean(x.artist));
 
   const campaignIds = matched.map((m) => m.campaign.id);
@@ -706,7 +706,7 @@ export async function buildOverview(
     topAds: { adId: string; spend: number }[];
   }
   const agg = new Map<string, Agg>();
-  for (const artist of ARTISTS) {
+  for (const artist of configuredArtists()) {
     agg.set(artist.slug, {
       spend: 0,
       activeAds: 0,
@@ -749,7 +749,7 @@ export async function buildOverview(
     thumbsBySlug.set(slug, list);
   }
 
-  const artists: ArtistSummary[] = ARTISTS.map((artist) => {
+  const artists: ArtistSummary[] = configuredArtists().map((artist) => {
     const a = agg.get(artist.slug)!;
     return {
       slug: artist.slug,
@@ -920,7 +920,7 @@ export async function buildPreview(
 
   const matched = candidates
     .filter(qualifiesForPreview)
-    .map((ad) => ({ ad, artist: artistForCampaign(ad.campaign?.name ?? "") }))
+    .map((ad) => ({ ad, artist: artistForCampaign(ad.campaign?.name ?? "", configuredArtists()) }))
     .filter((x): x is { ad: RawPreviewAd; artist: Artist } => Boolean(x.artist));
 
   // "Not yet delivering" (§1): drop any candidate that has already delivered,
@@ -1022,7 +1022,7 @@ export async function buildPreview(
     if (status !== "godkendt") group.pendingCount += 1;
   }
 
-  const artists = ARTISTS.map((a) => bySlug.get(a.slug)).filter(
+  const artists = configuredArtists().map((a) => bySlug.get(a.slug)).filter(
     (g): g is PreviewArtistGroup => Boolean(g),
   );
 

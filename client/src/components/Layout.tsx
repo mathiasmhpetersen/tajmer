@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Mic2 } from "lucide-react";
-import { ARTISTS } from "@shared/artists";
+import { ARTISTS, BRAND } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { useIsClient } from "@/lib/session";
 import { Sidebar } from "./Sidebar";
@@ -20,10 +20,14 @@ function MobileBar() {
     <div className="sticky top-0 z-20 border-b border-hairline bg-page/90 backdrop-blur md:hidden">
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-accent-ink">
-            <Mic2 className="size-4" />
+          <div className="flex size-8 items-center justify-center overflow-hidden rounded-lg bg-accent text-accent-ink">
+            {BRAND.logoUrl ? (
+              <img src={BRAND.logoUrl} alt="" className="size-full object-cover" />
+            ) : (
+              <Mic2 className="size-4" />
+            )}
           </div>
-          <div className="text-sm font-semibold">Tajmer Booking</div>
+          <div className="text-sm font-semibold">{BRAND.name}</div>
         </div>
         <ThemeToggle />
       </div>
