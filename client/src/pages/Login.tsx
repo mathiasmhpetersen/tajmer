@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BRAND } from "@/lib/brand";
 import { Mic2 } from "lucide-react";
 import { login } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
@@ -29,7 +30,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
           <div className="flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-ink">
             <Mic2 className="size-6" />
           </div>
-          <h1 className="mt-5 text-xl font-semibold tracking-tight">Tajmer · Live Ads</h1>
+          <h1 className="mt-5 text-xl font-semibold tracking-tight">{BRAND.name} · Live Ads</h1>
           <p className="mt-1.5 text-sm text-muted">Log ind for at se annoncerne.</p>
         </div>
 

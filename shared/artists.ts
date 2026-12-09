@@ -30,20 +30,25 @@ export function campaignMatchesArtist(campaignName: string, artist: Artist): boo
   return artist.match.some((m) => haystack.includes(m.toLowerCase()));
 }
 
-/** First artist whose match strings appear in the campaign name, else undefined. */
-export function artistForCampaign(campaignName: string): Artist | undefined {
-  return ARTISTS.find((a) => campaignMatchesArtist(campaignName, a));
+/** Map of slug → artist for a given roster (defaults to the Tajmer roster). */
+export function artistsBySlug(artists: Artist[] = ARTISTS): Record<string, Artist> {
+  return Object.fromEntries(artists.map((a) => [a.slug, a]));
+}
+
+/** First artist (in `artists`, default Tajmer) whose match appears in the campaign name. */
+export function artistForCampaign(campaignName: string, artists: Artist[] = ARTISTS): Artist | undefined {
+  return artists.find((a) => campaignMatchesArtist(campaignName, a));
 }
 
 /**
- * Resolve an artist from a free-text name as written in a sheet's "Artist"
- * column — matches the display name or any `match` string, case-insensitive and
- * whitespace-tolerant.
+ * Resolve an artist from a free-text name as written in the "Artist" column —
+ * matches the display name or any `match` string, case-insensitive and
+ * whitespace-tolerant. `artists` defaults to the Tajmer roster.
  */
-export function artistForName(name: string): Artist | undefined {
+export function artistForName(name: string, artists: Artist[] = ARTISTS): Artist | undefined {
   const needle = name.trim().toLowerCase();
   if (!needle) return undefined;
-  return ARTISTS.find(
+  return artists.find(
     (a) =>
       a.name.toLowerCase() === needle ||
       a.slug === needle ||

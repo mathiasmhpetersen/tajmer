@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import type { Range } from "@shared/types";
-import { ARTISTS } from "@shared/artists";
+import { ARTISTS } from "@/lib/brand";
 import { fetchOverview } from "@/lib/api";
 import { useIsClient } from "@/lib/session";
 import { cn } from "@/lib/cn";

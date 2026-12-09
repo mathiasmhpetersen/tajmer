@@ -1,4 +1,5 @@
-import { ARTISTS, ARTISTS_BY_SLUG, artistForCampaign } from "../../shared/artists.js";
+import { artistForCampaign, artistsBySlug } from "../../shared/artists.js";
+import { configuredArtists } from "./app-config.js";
 import type {
   ArtistBudget,
   BudgetArtistSummary,
@@ -47,7 +48,7 @@ export function budgetClientEnabled(): boolean {
 }
 
 export function isKnownArtist(slug: string): boolean {
-  return Boolean(ARTISTS_BY_SLUG[slug]);
+  return configuredArtists().some((a) => a.slug === slug);
 }
 
 // ---------------------------------------------------------------------------
@@ -67,8 +68,8 @@ interface SheetData {
 async function loadData(): Promise<SheetData> {
   const doc = (await readBudgetDoc().catch(() => null)) ?? seedDoc();
   return {
-    plan: parsePlan(planRowsToGrid(doc.plan)),
-    tiltag: parseTiltag(tiltagRowsToGrid(doc.tiltag)),
+    plan: parsePlan(planRowsToGrid(doc.plan), configuredArtists()),
+    tiltag: parseTiltag(tiltagRowsToGrid(doc.tiltag), configuredArtists()),
     warnings: [],
   };
 }
@@ -131,7 +132,7 @@ function pickCurrent(periods: BudgetPeriod[], today: string): BudgetPeriod | nul
 function spendByArtistDate(spend: CampaignDailySpend[]): Map<string, Map<string, number>> {
   const out = new Map<string, Map<string, number>>();
   for (const s of spend) {
-    const slug = artistForCampaign(s.campaignName)?.slug;
+    const slug = artistForCampaign(s.campaignName, configuredArtists())?.slug;
     if (!slug) continue;
     let byDate = out.get(slug);
     if (!byDate) {
@@ -154,7 +155,7 @@ function koererNuFor(
   campaigns: CampaignDailyBudget[],
   adsets: AdsetDailyBudget[],
 ): { koererNu: KoererNu; rows: MetaCampaignBudget[] } {
-  const mine = campaigns.filter((c) => artistForCampaign(c.campaignName)?.slug === slug);
+  const mine = campaigns.filter((c) => artistForCampaign(c.campaignName, configuredArtists())?.slug === slug);
   const campIds = new Set(mine.map((c) => c.campaignId));
   const myAdsets = adsets.filter((a) => a.campaignId && campIds.has(a.campaignId));
 
@@ -196,7 +197,7 @@ function eventsForArtist(events: BudgetEvent[], slug: string): BudgetEvent[] {
 // ---------------------------------------------------------------------------
 
 export async function buildArtistBudget(slug: string): Promise<ArtistBudget> {
-  const artist = ARTISTS_BY_SLUG[slug];
+  const artist = artistsBySlug(configuredArtists())[slug];
   const today = todayIso();
   const { plan, tiltag, warnings: sheetWarnings } = await loadData();
 
@@ -262,7 +263,7 @@ export async function buildBudgetOverview(): Promise<BudgetOverviewResponse> {
   const { spend, campaigns, adsets, warnings: metaWarnings } = await loadMeta(window.from, window.to);
   const byArtistDate = spendByArtistDate(spend);
 
-  const artists: BudgetArtistSummary[] = ARTISTS.map((a) => {
+  const artists: BudgetArtistSummary[] = configuredArtists().map((a) => {
     const periods = plan.periods.filter((p) => p.artistSlug === a.slug);
     const dailySpend = artistSpendPoints(byArtistDate.get(a.slug));
     const { koererNu } = koererNuFor(a.slug, campaigns, adsets);
@@ -315,7 +316,7 @@ function buildNextAdjustments(
   events: BudgetEvent[],
   today: string,
 ): BudgetNextAdjustment[] {
-  const nameOf = (slug: string | null) => (slug ? ARTISTS_BY_SLUG[slug]?.name ?? "" : "Alle");
+  const nameOf = (slug: string | null) => (slug ? artistsBySlug(configuredArtists())[slug]?.name ?? "" : "Alle");
   const items: BudgetNextAdjustment[] = [];
 
   for (const adj of deriveAdjustments(periods)) {

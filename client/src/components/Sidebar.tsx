@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Eye, LayoutGrid, Mic2, Wallet } from "lucide-react";
-import { ARTISTS } from "@shared/artists";
+import { ARTISTS, BRAND } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { useIsClient } from "@/lib/session";
 import { ThemeToggle } from "./ThemeToggle";
@@ -38,12 +38,16 @@ export function Sidebar() {
       <div className="flex h-full flex-col px-3 py-4">
         {/* Project badge */}
         <div className="flex items-center gap-3 px-2 py-2">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-ink">
-            <Mic2 className="size-5" />
+          <div className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-accent text-accent-ink">
+            {BRAND.logoUrl ? (
+              <img src={BRAND.logoUrl} alt="" className="size-full object-cover" />
+            ) : (
+              <Mic2 className="size-5" />
+            )}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold leading-tight">Tajmer Booking</div>
-            <div className="truncate text-xs text-muted">Meta Ads</div>
+            <div className="truncate text-sm font-semibold leading-tight">{BRAND.name}</div>
+            <div className="truncate text-xs text-muted">{BRAND.tagline}</div>
           </div>
         </div>
 

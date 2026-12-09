@@ -1,4 +1,4 @@
-import { artistForName } from "../../shared/artists.js";
+import { artistForName, ARTISTS, type Artist } from "../../shared/artists.js";
 import type {
   ArtistShow,
   BudgetAdjustment,
@@ -160,7 +160,7 @@ function isEmptyRow(row: string[] | undefined): boolean {
 // Plan tab
 // ---------------------------------------------------------------------------
 
-export function parsePlan(rows: string[][]): {
+export function parsePlan(rows: string[][], artists: Artist[] = ARTISTS): {
   periods: BudgetPeriod[];
   warnings: BudgetWarning[];
 } {
@@ -192,7 +192,7 @@ export function parsePlan(rows: string[][]): {
     const rawDaily = cell(iDaily);
     if (!artistLabel && !fromLabel && !rawDaily) continue;
 
-    const artist = artistForName(artistLabel);
+    const artist = artistForName(artistLabel, artists);
     const slug = artist?.slug ?? null;
     if (artistLabel && !artist) {
       warnings.push(
@@ -437,7 +437,7 @@ export function expandRecurrence(
   return { dates: [fromIso], note: `Ukendt gentagelse: "${recurrence}"` };
 }
 
-export function parseTiltag(rows: string[][]): {
+export function parseTiltag(rows: string[][], artists: Artist[] = ARTISTS): {
   events: BudgetEvent[];
   warnings: BudgetWarning[];
 } {
@@ -467,7 +467,7 @@ export function parseTiltag(rows: string[][]): {
     if (!artistLabel && !title) continue;
 
     const appliesToAll = /^alle$/i.test(artistLabel);
-    const artist = appliesToAll ? undefined : artistForName(artistLabel);
+    const artist = appliesToAll ? undefined : artistForName(artistLabel, artists);
     const slug = appliesToAll ? null : artist?.slug ?? null;
     if (artistLabel && !appliesToAll && !artist) {
       warnings.push(

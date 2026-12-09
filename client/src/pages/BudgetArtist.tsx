@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ARTISTS_BY_SLUG } from "@shared/artists";
+import { ARTISTS_BY_SLUG } from "@/lib/brand";
 import { fetchArtistBudget } from "@/lib/api";
 import { useIsClient } from "@/lib/session";
 import { formatMoneyWhole } from "@/lib/format";

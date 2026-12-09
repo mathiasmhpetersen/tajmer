@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { Link } from "wouter";
 import type { Range } from "@shared/types";
-import { ARTISTS_BY_SLUG } from "@shared/artists";
+import { ARTISTS_BY_SLUG } from "@/lib/brand";
 import { fetchArtist } from "@/lib/api";
 import { useIsClient } from "@/lib/session";
 import {
