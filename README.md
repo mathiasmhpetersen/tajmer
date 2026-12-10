@@ -54,6 +54,7 @@ Copy `.env.example` → `.env` for local dev, and set the same three in Vercel
 | `SITE_PASSWORD`       | admin password — full dashboard                     |
 | `CLIENT_PASSWORD`     | client password — creatives only, spend hidden (optional) |
 | `TAJMER_ROUTINE_TOKEN`| bearer for the Claude routine fired on save/approve (server-only, optional) |
+| `TAJMER_ROUTINE_ID`   | routine id for that call (e.g. `trig_…`); required alongside the token |
 
 ## Local development
 
@@ -130,7 +131,9 @@ and can attach a per-ad replacement ad id.
 
 **Claude routine:** when a correction is saved (single or batch) or an ad is
 approved, the server fires **one** POST to the Claude routine
-(`TAJMER_ROUTINE_TOKEN`, server-only — never sent to the browser). One call per
+(`…/routines/${TAJMER_ROUTINE_ID}/fire`, bearer `TAJMER_ROUTINE_TOKEN` — both
+server-only, never sent to the browser; if either is missing the call is skipped
+and logged once). One call per
 saved batch, not one per correction/ad. The endpoint has no idempotency, so a
 failure is **never retried**: a 429 is logged and the UI shows "Claude tager den
 ved næste kørsel", any other error is swallowed (saving still succeeds). While an
