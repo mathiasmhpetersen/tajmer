@@ -2,9 +2,13 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { guard } from "../_lib/auth.js";
 import { readJsonBody, sendError, setCache } from "../_lib/http.js";
 import { addFeedback, KVError } from "../_lib/kv.js";
-import type { CorrectionField, CorrectionMethod } from "../../shared/types.js";
+import {
+  CORRECTION_FIELDS,
+  fieldSupportsMethod,
+  type CorrectionField,
+  type CorrectionMethod,
+} from "../../shared/types.js";
 
-const FIELDS: CorrectionField[] = ["headline", "primary_text", "description", "other"];
 const METHODS: CorrectionMethod[] = ["replace", "append", "prepend"];
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -20,11 +24,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const adId = typeof body.adId === "string" ? body.adId : null;
   const creativeId = typeof body.creativeId === "string" ? body.creativeId : null;
   const text = typeof body.text === "string" ? body.text.trim() : "";
-  const field = FIELDS.includes(body.field as CorrectionField)
+  const field = CORRECTION_FIELDS.includes(body.field as CorrectionField)
     ? (body.field as CorrectionField)
     : undefined;
   const method =
-    field && field !== "other" && METHODS.includes(body.method as CorrectionMethod)
+    field && fieldSupportsMethod(field) && METHODS.includes(body.method as CorrectionMethod)
       ? (body.method as CorrectionMethod)
       : undefined;
   if (!adId) return res.status(400).json({ error: "Mangler adId" });
