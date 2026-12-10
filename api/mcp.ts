@@ -117,9 +117,22 @@ const mcp = createMcpHandler(
 );
 
 /** 401 unless the Authorization header is exactly "Bearer <PREVIEW_AGENT_TOKEN>". */
+/**
+ * Accept the Mac bot's PREVIEW_AGENT_TOKEN and/or the claude.ai connector's
+ * CLAUDE_CONNECTOR_TOKEN. Both work; if CLAUDE_CONNECTOR_TOKEN is unset only the
+ * old token works — so Claude's access can be revoked (drop/rotate the connector
+ * token) without touching the Mac bot.
+ */
+function authorized(request: Request): boolean {
+  const header = request.headers.get("authorization") ?? "";
+  const tokens = [process.env.PREVIEW_AGENT_TOKEN, process.env.CLAUDE_CONNECTOR_TOKEN].filter(
+    (t): t is string => Boolean(t),
+  );
+  return tokens.some((t) => header === `Bearer ${t}`);
+}
+
 async function handler(request: Request): Promise<Response> {
-  const expected = `Bearer ${process.env.PREVIEW_AGENT_TOKEN ?? ""}`;
-  if (!process.env.PREVIEW_AGENT_TOKEN || (request.headers.get("authorization") ?? "") !== expected) {
+  if (!authorized(request)) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "content-type": "application/json" },
