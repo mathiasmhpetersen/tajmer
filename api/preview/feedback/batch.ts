@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { guard } from "../../_lib/auth.js";
 import { readJsonBody, sendError, setCache } from "../../_lib/http.js";
 import { createBatchCorrection, KVError } from "../../_lib/kv.js";
+import { fireRoutine } from "../../_lib/routine.js";
 import {
   CORRECTION_FIELDS,
   fieldSupportsMethod,
@@ -45,7 +46,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       items: items.map((i) => ({ adId: i.adId, creativeId: i.creativeId ?? null })),
       role: session.role,
     });
-    return res.status(200).json({ ok: true, batchId: batch.batchId, count: items.length });
+    // One routine call for the whole batch (never one per correction).
+    const routine = await fireRoutine({
+      event: "rettelse",
+      adIds: batch.adIds,
+      batchId: batch.batchId,
+      role: session.role,
+      at: batch.createdAt,
+    });
+    return res
+      .status(200)
+      .json({ ok: true, batchId: batch.batchId, count: items.length, routine });
   } catch (err) {
     if (err instanceof KVError) return res.status(503).json({ error: err.message });
     return sendError(res, err);

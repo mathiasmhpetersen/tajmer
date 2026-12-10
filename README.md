@@ -53,6 +53,7 @@ Copy `.env.example` → `.env` for local dev, and set the same three in Vercel
 | `META_API_VERSION`    | optional, defaults to `v21.0`                       |
 | `SITE_PASSWORD`       | admin password — full dashboard                     |
 | `CLIENT_PASSWORD`     | client password — creatives only, spend hidden (optional) |
+| `TAJMER_ROUTINE_TOKEN`| bearer for the Claude routine fired on save/approve (server-only, optional) |
 
 ## Local development
 
@@ -126,6 +127,15 @@ Tilføj i slutningen / Tilføj i starten) and a text, shows a live before→afte
 ad, and writes **one batch** (`preview:batch:{batchId}`) plus a per-ad correction
 referencing it. Resolving a batch (admin/agent) resolves every per-ad correction
 and can attach a per-ad replacement ad id.
+
+**Claude routine:** when a correction is saved (single or batch) or an ad is
+approved, the server fires **one** POST to the Claude routine
+(`TAJMER_ROUTINE_TOKEN`, server-only — never sent to the browser). One call per
+saved batch, not one per correction/ad. The endpoint has no idempotency, so a
+failure is **never retried**: a 429 is logged and the UI shows "Claude tager den
+ved næste kørsel", any other error is swallowed (saving still succeeds). While an
+ad has open corrections it shows a "Claude er i gang" badge until a new version
+arrives or the correction is marked _Løst_. See `api/_lib/routine.ts`.
 
 Endpoints: `GET /api/preview`, `POST /api/preview/approve`,
 `POST /api/preview/feedback` (optional `field`/`method`),

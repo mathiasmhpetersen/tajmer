@@ -98,12 +98,22 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+/**
+ * Shared shape of a Preview save response. `routine.rateLimited` is set when the
+ * server tried to notify Claude but got a 429 — the UI then shows "Claude tager
+ * den ved næste kørsel". No secret is ever included here.
+ */
+export interface SaveResult {
+  ok?: boolean;
+  routine?: { rateLimited: boolean };
+}
+
 export function approveAd(adId: string, creativeId: string | null, approved: boolean) {
-  return postJson("/api/preview/approve", { adId, creativeId, approved });
+  return postJson<SaveResult>("/api/preview/approve", { adId, creativeId, approved });
 }
 
 export function approveBulk(items: ApproveItem[], approved: boolean) {
-  return postJson("/api/preview/approve", { items, approved });
+  return postJson<SaveResult>("/api/preview/approve", { items, approved });
 }
 
 export function sendFeedback(
@@ -112,7 +122,7 @@ export function sendFeedback(
   text: string,
   opts: { field?: CorrectionField; method?: CorrectionMethod } = {},
 ) {
-  return postJson("/api/preview/feedback", { adId, creativeId, text, ...opts });
+  return postJson<SaveResult>("/api/preview/feedback", { adId, creativeId, text, ...opts });
 }
 
 export function resolveFeedback(
@@ -130,7 +140,7 @@ export function createBulkCorrection(input: {
   text: string;
   items: ApproveItem[];
 }) {
-  return postJson("/api/preview/feedback/batch", input);
+  return postJson<SaveResult>("/api/preview/feedback/batch", input);
 }
 
 export async function login(password: string): Promise<Role> {
