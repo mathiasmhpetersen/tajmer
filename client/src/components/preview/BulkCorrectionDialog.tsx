@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import {
   CORRECTION_FIELD_LABEL,
+  CORRECTION_FIELDS,
   CORRECTION_METHOD_LABEL,
+  fieldSupportsMethod,
   type CorrectionField,
   type CorrectionMethod,
   type PreviewAd,
@@ -10,7 +12,7 @@ import {
 import { applyCorrection, currentFieldValue } from "@/lib/correction";
 import { cn } from "@/lib/cn";
 
-const FIELDS: CorrectionField[] = ["headline", "primary_text", "description", "other"];
+const FIELDS: CorrectionField[] = CORRECTION_FIELDS;
 const METHODS: CorrectionMethod[] = ["replace", "append", "prepend"];
 
 export interface BulkInitial {
@@ -94,7 +96,9 @@ export function BulkCorrectionDialog({
 
   if (!open) return null;
 
-  const isOther = field === "other";
+  // Descriptive fields (outro/intro/subtitles/clip/other) have no method and no
+  // before/after preview — they're free-text corrections.
+  const isOther = !fieldSupportsMethod(field);
   const toggle = (id: string) =>
     setSelected((prev) => {
       const next = new Set(prev);

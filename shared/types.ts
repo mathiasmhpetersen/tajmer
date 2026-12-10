@@ -125,17 +125,63 @@ export const PREVIEW_STATUS_LABEL: Record<PreviewStatus, string> = {
   rettelser: "Rettelser ønsket",
 };
 
-/** Which creative field a correction targets. */
-export type CorrectionField = "headline" | "primary_text" | "description" | "other";
-/** How the new text is applied (not used for "other"). */
+/**
+ * Which creative field a correction targets. `headline`/`primary_text`/
+ * `description` are editable copy fields (support a replace/append/prepend
+ * method + a before/after preview). `outro`/`intro`/`subtitles`/`clip` are
+ * free-text, descriptive corrections on a video creative, like `other`.
+ * Adding new values is backward-compatible: stored corrections keep their
+ * existing `field`, and a missing `field` is still valid.
+ */
+export type CorrectionField =
+  | "headline"
+  | "primary_text"
+  | "description"
+  | "outro"
+  | "intro"
+  | "subtitles"
+  | "clip"
+  | "other";
+/** How the new text is applied (only for the editable copy fields). */
 export type CorrectionMethod = "replace" | "append" | "prepend";
+
+/** Canonical ordered list of correction fields (shared by every picker/validator). */
+export const CORRECTION_FIELDS: CorrectionField[] = [
+  "headline",
+  "primary_text",
+  "description",
+  "outro",
+  "intro",
+  "subtitles",
+  "clip",
+  "other",
+];
 
 export const CORRECTION_FIELD_LABEL: Record<CorrectionField, string> = {
   headline: "Overskrift",
   primary_text: "Primær tekst",
   description: "Beskrivelse",
+  outro: "Outro",
+  intro: "Intro",
+  subtitles: "Undertekster",
+  clip: "Klip",
   other: "Andet",
 };
+
+/**
+ * Only the editable copy fields carry a method (replace/append/prepend) and a
+ * before/after preview. The descriptive fields (outro, intro, subtitles, clip,
+ * other) are free text with no method.
+ */
+const CORRECTION_TEXT_FIELDS = new Set<CorrectionField>([
+  "headline",
+  "primary_text",
+  "description",
+]);
+
+export function fieldSupportsMethod(field: CorrectionField): boolean {
+  return CORRECTION_TEXT_FIELDS.has(field);
+}
 
 export const CORRECTION_METHOD_LABEL: Record<CorrectionMethod, string> = {
   replace: "Skift til",

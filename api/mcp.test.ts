@@ -57,6 +57,7 @@ describe("MCP route", () => {
     "aabne_rettelser",
     "budget_overblik",
     "gem_status",
+    "godkendte_annoncer",
     "hent_hukommelse",
     "marker_rettelse_loest",
   ];

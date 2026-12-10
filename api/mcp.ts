@@ -2,6 +2,7 @@ import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { buildBudgetOverview } from "./_lib/budget.js";
 import { buildPreview } from "./_lib/meta.js";
+import { collectApprovedAds } from "./_lib/preview-agent.js";
 import { readBotState, resolveFeedback, saveBotStatus } from "./_lib/kv.js";
 
 // MCP connector for the Tajmer kunde-bot. Built with mcp-handler's
@@ -49,6 +50,12 @@ async function openCorrections() {
   return { generatedAt: new Date().toISOString(), ads };
 }
 
+/** Approved ads with no open corrections, flattened for the agent. */
+async function approvedAds() {
+  const data = await buildPreview("admin", { withPreviews: false });
+  return { generatedAt: new Date().toISOString(), ads: collectApprovedAds(data) };
+}
+
 const mcp = createMcpHandler(
   (server) => {
     server.registerTool(
@@ -83,6 +90,18 @@ const mcp = createMcpHandler(
         inputSchema: z.object({}),
       },
       async () => asText(await openCorrections()),
+    );
+
+    server.registerTool(
+      "godkendte_annoncer",
+      {
+        title: "Godkendte annoncer",
+        description:
+          "Godkendte Preview-annoncer uden åbne rettelser, med adId, adName, kunstner, creativeId, " +
+          "hvem der godkendte (client/admin), hvornår, og om godkendelsen gælder den nuværende creative.",
+        inputSchema: z.object({}),
+      },
+      async () => asText(await approvedAds()),
     );
 
     server.registerTool(

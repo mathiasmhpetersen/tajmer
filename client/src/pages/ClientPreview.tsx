@@ -5,7 +5,9 @@ import { Link } from "wouter";
 import { Check, ChevronDown, ExternalLink, Mic2, Layers, X } from "lucide-react";
 import {
   CORRECTION_FIELD_LABEL,
+  CORRECTION_FIELDS,
   CORRECTION_METHOD_LABEL,
+  fieldSupportsMethod,
   type ApproveItem,
   type CorrectionField,
   type CorrectionMethod,
@@ -127,7 +129,7 @@ export function ClientPreview() {
   ) => {
     await sendFeedback(ad.adId, ad.creativeId, input.text, {
       field: input.field,
-      method: input.field === "other" ? undefined : input.method,
+      method: fieldSupportsMethod(input.field) ? input.method : undefined,
     });
     await invalidate();
   };
@@ -658,7 +660,7 @@ function RetPanel({
                 Felt
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {(["headline", "primary_text", "description", "other"] as CorrectionField[]).map(
+                {CORRECTION_FIELDS.map(
                   (o) => (
                     <button
                       key={o}
@@ -677,7 +679,7 @@ function RetPanel({
                 )}
               </div>
             </div>
-            {field !== "other" && (
+            {fieldSupportsMethod(field) && (
               <div>
                 <div className="mb-1.5 text-[12px] font-medium uppercase tracking-wide text-neutral-500">
                   Metode
