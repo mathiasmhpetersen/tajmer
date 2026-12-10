@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireRoutine, routineText } from "./routine.js";
+import type { fireRoutine as FireRoutine, routineText as RoutineText } from "./routine.js";
 
-const URL =
-  "https://api.anthropic.com/v1/claude_code/routines/trig_01KsxWm1isxJptuyRUwu8YXx/fire";
+const ROUTINE_ID = "trig_test_123";
+const URL = `https://api.anthropic.com/v1/claude_code/routines/${ROUTINE_ID}/fire`;
 const TOKEN = "routine-secret-xyz";
+
+// Re-import per test so the "log once per process" flag starts fresh each time.
+let fireRoutine: typeof FireRoutine;
+let routineText: typeof RoutineText;
 
 function mockFetch(status: number) {
   const fn = vi.fn(
@@ -13,18 +17,24 @@ function mockFetch(status: number) {
   return fn;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   process.env.TAJMER_ROUTINE_TOKEN = TOKEN;
+  process.env.TAJMER_ROUTINE_ID = ROUTINE_ID;
+  vi.resetModules();
+  const mod = await import("./routine.js");
+  fireRoutine = mod.fireRoutine;
+  routineText = mod.routineText;
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   delete process.env.TAJMER_ROUTINE_TOKEN;
+  delete process.env.TAJMER_ROUTINE_ID;
 });
 
 describe("fireRoutine", () => {
-  it("sends exactly one POST to the routine URL with the required headers", async () => {
+  it("sends exactly one POST to the env-driven routine URL with the required headers", async () => {
     const fetchMock = mockFetch(200);
 
     await fireRoutine({
@@ -50,6 +60,17 @@ describe("fireRoutine", () => {
     });
   });
 
+  it("builds the URL from TAJMER_ROUTINE_ID (no hard-coded id)", async () => {
+    process.env.TAJMER_ROUTINE_ID = "trig_other_999";
+    const fetchMock = mockFetch(200);
+
+    await fireRoutine({ event: "godkendt", adIds: ["ad1"], role: "admin" });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.anthropic.com/v1/claude_code/routines/trig_other_999/fire",
+    );
+  });
+
   it("the secret token appears ONLY in the Authorization header, never in the body or result", async () => {
     const fetchMock = mockFetch(200);
 
@@ -60,9 +81,7 @@ describe("fireRoutine", () => {
     });
 
     const [, init] = fetchMock.mock.calls[0];
-    // Body never carries the token.
     expect(init.body as string).not.toContain(TOKEN);
-    // The returned value (which the handler serialises to the browser) is clean.
     expect(JSON.stringify(result)).not.toContain(TOKEN);
     expect(result).toEqual({ rateLimited: false });
   });
@@ -80,7 +99,6 @@ describe("fireRoutine", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    // All three ads carried by the single call; the batch id stands in for ids.
     expect(body.text).toBe(
       "rettelse, adId=ad1;ad2;ad3, feedbackId=batch-7, rolle=client, tidspunkt=2026-12-10T12:00:00.000Z",
     );
@@ -124,6 +142,30 @@ describe("fireRoutine", () => {
 
     expect(result).toEqual({ rateLimited: false });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does nothing (no fetch) when the routine id env var is missing", async () => {
+    delete process.env.TAJMER_ROUTINE_ID;
+    const fetchMock = mockFetch(200);
+
+    const result = await fireRoutine({ event: "rettelse", adIds: ["ad1"], role: "client" });
+
+    expect(result).toEqual({ rateLimited: false });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("logs the missing config only ONCE, even across many saves", async () => {
+    delete process.env.TAJMER_ROUTINE_ID;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = mockFetch(200);
+
+    await fireRoutine({ event: "rettelse", adIds: ["ad1"], role: "client" });
+    await fireRoutine({ event: "godkendt", adIds: ["ad2"], role: "admin" });
+    await fireRoutine({ event: "rettelse", adIds: ["ad3"], role: "client" });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain("TAJMER_ROUTINE_ID");
   });
 });
 

@@ -53,12 +53,14 @@ function mockRes() {
 
 beforeEach(() => {
   process.env.TAJMER_ROUTINE_TOKEN = TOKEN;
+  process.env.TAJMER_ROUTINE_ID = "trig_test_123";
   createBatchCorrection.mockClear();
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
   delete process.env.TAJMER_ROUTINE_TOKEN;
+  delete process.env.TAJMER_ROUTINE_ID;
 });
 
 describe("POST /api/preview/feedback/batch — routine firing", () => {

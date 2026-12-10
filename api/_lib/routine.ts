@@ -11,16 +11,26 @@ import type { Role } from "../../shared/types.js";
  *  - The bearer token lives ONLY in `TAJMER_ROUTINE_TOKEN` on the server and is
  *    sent only in the `Authorization` header. It is never returned to the
  *    caller, so it can never be serialised into an HTTP response to the browser.
+ *  - The routine id is read from `TAJMER_ROUTINE_ID` (not hard-coded). If either
+ *    the token or the id is missing, the endpoint is not called and we log it
+ *    once per process.
  *  - No automatic retry: the endpoint has no idempotency, so a retry could
  *    double-fire. On a 429 we log and tell the UI "Claude tager den ved næste
  *    kørsel"; on any other failure we swallow the error (saving must still
  *    succeed) and let Claude pick the change up on its next scheduled run.
  */
 
-const ROUTINE_URL =
-  "https://api.anthropic.com/v1/claude_code/routines/trig_01KsxWm1isxJptuyRUwu8YXx/fire";
+const ROUTINE_BASE = "https://api.anthropic.com/v1/claude_code/routines";
 
 const FIRE_TIMEOUT_MS = 5000;
+
+/** Log a missing-config warning at most once per process (avoids log spam). */
+let configWarned = false;
+function warnMissingConfigOnce(missing: string): void {
+  if (configWarned) return;
+  configWarned = true;
+  console.warn(`[routine] ${missing} ikke sat — springer Claude-kaldet over`);
+}
 
 export type RoutineEvent = "rettelse" | "godkendt";
 
@@ -58,15 +68,25 @@ export function routineText(input: RoutineFireInput): string {
 
 export async function fireRoutine(input: RoutineFireInput): Promise<RoutineResult> {
   const token = process.env.TAJMER_ROUTINE_TOKEN;
+  const routineId = process.env.TAJMER_ROUTINE_ID;
   // Not configured on this deploy — nothing to fire, and never a hard error.
-  if (!token) return { rateLimited: false };
+  // Log once (per process) which var is missing so it's not silent, but don't
+  // spam the log on every save.
+  if (!token || !routineId) {
+    const missing = [!token && "TAJMER_ROUTINE_TOKEN", !routineId && "TAJMER_ROUTINE_ID"]
+      .filter(Boolean)
+      .join(" + ");
+    warnMissingConfigOnce(missing);
+    return { rateLimited: false };
+  }
 
+  const url = `${ROUTINE_BASE}/${routineId}/fire`;
   const body = JSON.stringify({ text: routineText(input) });
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FIRE_TIMEOUT_MS);
   try {
-    const res = await fetch(ROUTINE_URL, {
+    const res = await fetch(url, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
