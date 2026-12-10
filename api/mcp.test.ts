@@ -5,7 +5,19 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 process.env.PREVIEW_AGENT_TOKEN = "test-token";
+process.env.CLAUDE_CONNECTOR_TOKEN = "connector-token";
 const { GET, POST } = await import("./mcp.js");
+
+async function listToolsWith(bearer: string, url: URL): Promise<string[]> {
+  const client = new Client({ name: "test", version: "1.0.0" });
+  const transport = new StreamableHTTPClientTransport(url, {
+    requestInit: { headers: { Authorization: `Bearer ${bearer}` } },
+  });
+  await client.connect(transport);
+  const { tools } = await client.listTools();
+  await client.close();
+  return tools.map((t) => t.name).sort();
+}
 
 // Bridge Node's http server to the web-standard GET/POST handlers so a real MCP
 // client can talk to them over a socket (streaming the response for SSE).
@@ -41,30 +53,39 @@ beforeAll(async () => {
 afterAll(() => server.close());
 
 describe("MCP route", () => {
-  it("rejects requests without the bearer token (401)", async () => {
-    const res = await fetch(url, {
+  const TOOLS = [
+    "aabne_rettelser",
+    "budget_overblik",
+    "gem_status",
+    "hent_hukommelse",
+    "marker_rettelse_loest",
+  ];
+
+  async function postToken(bearer: string | null) {
+    return fetch(url, {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+      },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
     });
-    expect(res.status).toBe(401);
+  }
+
+  it("rejects requests without the bearer token (401)", async () => {
+    expect((await postToken(null)).status).toBe(401);
   });
 
-  it("lists the five tools over MCP with the bearer token", async () => {
-    const client = new Client({ name: "test", version: "1.0.0" });
-    const transport = new StreamableHTTPClientTransport(url, {
-      requestInit: { headers: { Authorization: "Bearer test-token" } },
-    });
-    await client.connect(transport);
-    const { tools } = await client.listTools();
-    const names = tools.map((t) => t.name).sort();
-    expect(names).toEqual([
-      "aabne_rettelser",
-      "budget_overblik",
-      "gem_status",
-      "hent_hukommelse",
-      "marker_rettelse_loest",
-    ]);
-    await client.close();
+  it("rejects a wrong token (401)", async () => {
+    expect((await postToken("not-a-real-token")).status).toBe(401);
+  });
+
+  it("accepts the Mac bot's PREVIEW_AGENT_TOKEN and lists the tools", async () => {
+    expect(await listToolsWith("test-token", url)).toEqual(TOOLS);
+  });
+
+  it("also accepts the separate CLAUDE_CONNECTOR_TOKEN", async () => {
+    expect(await listToolsWith("connector-token", url)).toEqual(TOOLS);
   });
 });
