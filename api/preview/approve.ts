@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { guard } from "../_lib/auth.js";
 import { readJsonBody, sendError, setCache } from "../_lib/http.js";
 import { clearApproval, KVError, setApproval } from "../_lib/kv.js";
+import { fireRoutine, type RoutineResult } from "../_lib/routine.js";
 import type { ApproveItem } from "../../shared/types.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -27,7 +28,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : clearApproval(it.adId, it.creativeId ?? null),
         ),
       );
-      return res.status(200).json({ ok: true, count: items.length });
+      // One routine call for the whole batch — only when actually approving.
+      let routine: RoutineResult = { rateLimited: false };
+      if (approved && items.length > 0) {
+        routine = await fireRoutine({
+          event: "godkendt",
+          adIds: items.map((it) => it.adId),
+          role: session.role,
+        });
+      }
+      return res.status(200).json({ ok: true, count: items.length, routine });
     }
 
     // Single: { adId, creativeId, approved }
@@ -37,7 +47,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (approved) {
       const approval = await setApproval(adId, creativeId, session.role);
-      return res.status(200).json({ ok: true, approval });
+      const routine = await fireRoutine({
+        event: "godkendt",
+        adIds: [adId],
+        role: session.role,
+        at: approval.approvedAt,
+      });
+      return res.status(200).json({ ok: true, approval, routine });
     }
     await clearApproval(adId, creativeId);
     return res.status(200).json({ ok: true });

@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Check, ChevronDown, ExternalLink, Mic2, Layers, X } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Mic2, Layers, Sparkles, X } from "lucide-react";
 import {
   CORRECTION_FIELD_LABEL,
   CORRECTION_FIELDS,
@@ -23,6 +23,7 @@ import {
   fetchPreview,
   resolveFeedback,
   sendFeedback,
+  type SaveResult,
 } from "@/lib/api";
 import { useRole } from "@/lib/session";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -83,6 +84,22 @@ export function ClientPreview() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [retAd, setRetAd] = useState<PreviewAd | null>(null);
   const [bulk, setBulk] = useState<{ initial?: BulkInitial } | null>(null);
+  // Transient banner, e.g. when Claude's routine was rate-limited (429).
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
+
+  const flash = (message: string) => {
+    setNotice(message);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 6000);
+  };
+  // Surface the 429 message when Claude couldn't be reached right now.
+  const noteRoutine = (result: SaveResult | void) => {
+    if (result && result.routine?.rateLimited) {
+      flash("Claude tager den ved næste kørsel");
+    }
+  };
 
   const data = query.data;
   const artists = data?.artists ?? [];
@@ -105,7 +122,8 @@ export function ClientPreview() {
   const onApprove = async (ad: PreviewAd, approve: boolean) => {
     setBusyAd(ad.adId);
     try {
-      await approveAd(ad.adId, ad.creativeId, approve);
+      const result = await approveAd(ad.adId, ad.creativeId, approve);
+      if (approve) noteRoutine(result);
       await invalidate();
     } finally {
       setBusyAd(null);
@@ -116,7 +134,7 @@ export function ClientPreview() {
     if (globalPending.length === 0) return;
     setBulkBusy(true);
     try {
-      await approveBulk(globalPending, true);
+      noteRoutine(await approveBulk(globalPending, true));
       await invalidate();
     } finally {
       setBulkBusy(false);
@@ -127,10 +145,11 @@ export function ClientPreview() {
     ad: PreviewAd,
     input: { field: CorrectionField; method: CorrectionMethod; text: string },
   ) => {
-    await sendFeedback(ad.adId, ad.creativeId, input.text, {
+    const result = await sendFeedback(ad.adId, ad.creativeId, input.text, {
       field: input.field,
       method: fieldSupportsMethod(input.field) ? input.method : undefined,
     });
+    noteRoutine(result);
     await invalidate();
   };
 
@@ -154,7 +173,7 @@ export function ClientPreview() {
   ) => {
     setBulkBusy(true);
     try {
-      await createBulkCorrection({ artistSlug, ...input });
+      noteRoutine(await createBulkCorrection({ artistSlug, ...input }));
       await invalidate();
       setBulk(null);
       setRetAd(null);
@@ -165,6 +184,16 @@ export function ClientPreview() {
 
   return (
     <div className="min-h-screen bg-[#fafafa] text-neutral-900">
+      {/* Transient notice (e.g. Claude rate-limited) */}
+      {notice && (
+        <div
+          role="status"
+          className="fixed inset-x-0 top-3 z-50 mx-auto flex w-fit max-w-[92%] items-center gap-2 rounded-full border border-black/[0.08] bg-neutral-900 px-4 py-2 text-[13px] font-medium text-white shadow-lg"
+        >
+          <Sparkles className="size-4 shrink-0" style={{ color: ACCENT }} />
+          {notice}
+        </div>
+      )}
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-[#fafafa]/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1200px] items-center gap-4 px-4 py-3 sm:px-6">
@@ -371,6 +400,18 @@ function ClientAdCard({
         <div className="min-w-0 truncate text-[14px] font-semibold">{ad.adName}</div>
         <StatusPill status={ad.status} />
       </div>
+
+      {/* Corrections are open → Claude is working on them (until a new version
+          arrives or they're marked løst, i.e. the status leaves "rettelser"). */}
+      {corrections && (
+        <div
+          className="mb-2 inline-flex items-center gap-1.5 self-start rounded-full bg-orange-50 px-2.5 py-1 text-[12px] font-medium text-orange-700"
+          aria-live="polite"
+        >
+          <Sparkles className="size-3.5 animate-pulse" />
+          Claude er i gang
+        </div>
+      )}
 
       {ad.preview.iframeSrc || ad.preview.videoUrl ? (
         <ScaledPreview

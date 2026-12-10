@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { guard } from "../_lib/auth.js";
 import { readJsonBody, sendError, setCache } from "../_lib/http.js";
 import { addFeedback, KVError } from "../_lib/kv.js";
+import { fireRoutine } from "../_lib/routine.js";
 import {
   CORRECTION_FIELDS,
   fieldSupportsMethod,
@@ -36,7 +37,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const item = await addFeedback(adId, creativeId, text, session.role, { field, method });
-    return res.status(200).json({ ok: true, item });
+    const routine = await fireRoutine({
+      event: "rettelse",
+      adIds: [adId],
+      feedbackIds: [item.id],
+      role: session.role,
+      at: item.createdAt,
+    });
+    return res.status(200).json({ ok: true, item, routine });
   } catch (err) {
     if (err instanceof KVError) return res.status(503).json({ error: err.message });
     return sendError(res, err);
